@@ -271,9 +271,7 @@ export function containsFactStoreLanguage(value: string) {
   );
 }
 
-export function canEnterApplicationBatch(decision: CvDecision, hasExactAuditedOverride: boolean) {
-  return ['EXCELLENT_MATCH', 'GOOD_MATCH'].includes(decision) || hasExactAuditedOverride;
-}
+export {canEnterApplicationBatch} from '../applications/review-order';
 
 export function selectRoleRelevantFactIds(analysis: RoleFitAnalysis) {
   return new Set(

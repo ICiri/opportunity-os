@@ -2,7 +2,8 @@
 
 import {useMemo, useState} from 'react';
 import type {TargetDecision} from '@/lib/applications/targeting';
-import {canEnterApplicationBatch, type RoleFitAnalysis} from '@/lib/cv-agent/role-fit';
+import {orderReviewQueue, readyForReview} from '@/lib/applications/review-order';
+import type {RoleFitAnalysis} from '@/lib/cv-agent/role-fit';
 
 type Candidate = {
   id: string;
@@ -31,18 +32,14 @@ export function ApplicationBatchPreview({
   const [page, setPage] = useState(0);
   const [track, setTrack] = useState<'ADDITIONAL_FREELANCE' | 'FULL_TIME'>(initialTrack);
   const [approved, setApproved] = useState<Set<string>>(new Set());
+  const [weeklyBudget, setWeeklyBudget] = useState(20);
   const trackedCandidates = useMemo(
-    () => candidates.filter((candidate) => candidate.target.track === track),
-    [candidates, track],
+    () => orderReviewQueue(candidates, track, weeklyBudget),
+    [candidates, track, weeklyBudget],
   );
   const pages = Math.max(1, Math.ceil(trackedCandidates.length / 20));
   const visible = useMemo(() => trackedCandidates.slice(page * 20, page * 20 + 20), [trackedCandidates, page]);
-  const selectable = visible.filter(
-    (candidate) =>
-      candidate.target.eligible &&
-      canEnterApplicationBatch(candidate.roleFit.decision, candidate.roleFitOverridden) &&
-      !candidate.previouslyContacted,
-  );
+  const selectable = visible.filter(readyForReview);
   const selectedVisible = selectable.filter((candidate) => approved.has(candidate.id)).length;
   const allVisibleSelected = selectable.length > 0 && selectedVisible === selectable.length;
 
@@ -79,11 +76,30 @@ export function ApplicationBatchPreview({
           <strong>{selectedVisible} approved in this batch</strong>
         </div>
         <p>
-          Additional / Freelance accepts remote B2B, contract, consulting and freelance roles even when weekly hours are
-          not stated or exceed your preferred allocation. Hours remain visible for negotiation, not as an application
-          blocker. Full-time opportunities are kept in a separate review queue. Verified recipients, Gmail deduplication
-          and reviewed CVs are still required before delivery.
+          {trackedCandidates.filter(readyForReview).length} ready for review in this track. Eligible applications appear
+          first, ordered by {track === 'FULL_TIME' ? 'CV evidence.' : 'weekly availability, then CV evidence.'}
         </p>
+        {track === 'ADDITIONAL_FREELANCE' && (
+          <label>
+            Available hours per week{' '}
+            <select
+              value={weeklyBudget}
+              onChange={(event) => {
+                setWeeklyBudget(Number(event.target.value));
+                setPage(0);
+              }}
+            >
+              {[5, 10, 15, 20].map((hours) => (
+                <option key={hours} value={hours}>
+                  {hours}
+                </option>
+              ))}
+            </select>
+            <small>
+              Listings within budget appear first, followed by unspecified hours and then larger commitments.
+            </small>
+          </label>
+        )}
         {!singleTrack && (
           <div className="button-row" aria-label="Application track">
             <button
@@ -131,10 +147,7 @@ export function ApplicationBatchPreview({
 
       <div className="opportunity-grid">
         {visible.map((candidate) => {
-          const blocked =
-            !candidate.target.eligible ||
-            !canEnterApplicationBatch(candidate.roleFit.decision, candidate.roleFitOverridden) ||
-            candidate.previouslyContacted;
+          const blocked = !readyForReview(candidate);
           return (
             <article className="opportunity-card" key={candidate.applicationKey}>
               <div>

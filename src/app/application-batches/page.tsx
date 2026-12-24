@@ -2,6 +2,7 @@ import {ApplicationBatchPreview} from '@/components/application-batch-preview';
 import {loadVerifiedCareerFacts} from '@/lib/ai/repository';
 import {applicationMessagePreview, OUTREACH_PRINCIPLES} from '@/lib/applications/outreach-policy';
 import {applicationKey, assessFractionalTarget} from '@/lib/applications/targeting';
+import {readyForReview} from '@/lib/applications/review-order';
 import {loadPreviouslyContactedCompanies} from '@/lib/applications/repository';
 import {analyzeRoleFit} from '@/lib/cv-agent/role-fit';
 import {loadRoleFitOverrides} from '@/lib/cv-agent/repository';
@@ -50,10 +51,7 @@ export default async function ApplicationBatchesPage() {
         <div className="planning-status">
           <span>Review candidates</span>
           <b>{candidates.length}</b>
-          <small>
-            {candidates.filter((candidate) => candidate.target.eligible && !candidate.previouslyContacted).length} pass
-            current targeting
-          </small>
+          <small>{candidates.filter(readyForReview).length} ready for review</small>
         </div>
       </div>
       <ApplicationBatchPreview candidates={candidates} />

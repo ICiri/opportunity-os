@@ -13,12 +13,10 @@ export type TargetDecision = {
 };
 
 function explicitWeeklyHours(text: string) {
-  const ranges = [...text.matchAll(/\b(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\s*(?:hours?|hrs?)\s*(?:\/|per\s+)?week\b/gi)];
-  const singles = [
-    ...text.matchAll(/\b(?:up to|max(?:imum)?\s*)?(\d{1,2})\s*(?:hours?|hrs?)\s*(?:\/|per\s+)?week\b/gi),
-  ];
-  const maxima = [...ranges.map((match) => Number(match[2])), ...singles.map((match) => Number(match[1]))];
-  return maxima.length ? Math.max(...maxima) : null;
+  const stated = text.matchAll(/\b(\d+(?:[.,]\d+)?)\s*(?:h(?:ours?|rs?)?)\s*(?:\/\s*|(?:per|a)\s+)?week\b/gi);
+  // In a range such as 10–20 h/week the upper bound carries the unit.
+  const hours = Array.from(stated, (match) => Number(match[1].replace(',', '.')));
+  return hours.length ? Math.max(...hours) : null;
 }
 
 export function assessFractionalTarget(job: Pick<StoredJob, 'title' | 'description' | 'location'>): TargetDecision {
